@@ -202,12 +202,13 @@ for (const mode of ["source", "package-http", "package-file"]) {
   test(`${mode}: malformed storage recovery and invalid imports preserve bytes`, async ({
     page,
   }) => {
+    // Seed before the application reads storage, including on file: pages.
+    // Never overwrite a recovered record on the subsequent reload.
+    await page.addInitScript((key) => {
+      if (localStorage.getItem(key) === null)
+        localStorage.setItem(key, "{broken storage");
+    }, storageKey);
     await page.goto(url());
-    await page.evaluate(
-      (k) => localStorage.setItem(k, "{broken storage"),
-      storageKey,
-    );
-    await page.reload();
     await expect(page.locator("#recovery")).toBeVisible();
     const [raw] = await Promise.all([
       page.waitForEvent("download"),
